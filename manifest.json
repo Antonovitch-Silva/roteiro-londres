@@ -1,0 +1,23 @@
+{
+  "name": "Londres & Paris 2027 • Roteiro",
+  "short_name": "Londres 2027",
+  "description": "Roteiro interativo e checklist sincronizado da viagem Londres & Paris",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#012169",
+  "theme_color": "#012169",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f1ec-1f1e7.png",
+      "sizes": "72x72",
+      "type": "image/png"
+    },
+    {
+      "src": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/svg/1f1ec-1f1e7.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
