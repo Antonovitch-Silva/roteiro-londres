@@ -1,0 +1,1098 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#012169" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Londres & Paris 2027 • Roteiro Oficial</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --uk-navy: #012169;
+      --uk-navy-dark: #001442;
+      --uk-red: #C8102E;
+      --uk-red-hover: #a50d25;
+      --uk-gold: #D4AF37;
+      --bg-cream: #F4F5F8;
+      --card-bg: #FFFFFF;
+      --text-main: #111827;
+      --text-muted: #4B5563;
+      --border: #E5E7EB;
+      --done-bg: #ECFDF5;
+      --done-border: #10B981;
+      --done-text: #065F46;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg-cream);
+      color: var(--text-main);
+      padding-bottom: 76px;
+    }
+
+    /* Faixa superior estilo Union Jack */
+    .union-stripe {
+      height: 5px;
+      background: linear-gradient(90deg, var(--uk-red) 0%, var(--uk-red) 33%, #ffffff 33%, #ffffff 36%, var(--uk-navy) 36%, var(--uk-navy) 64%, #ffffff 64%, #ffffff 67%, var(--uk-red) 67%, var(--uk-red) 100%);
+    }
+
+    header {
+      background: linear-gradient(135deg, var(--uk-navy-dark) 0%, var(--uk-navy) 100%);
+      color: #fff;
+      padding: 14px 16px 12px;
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+      box-shadow: 0 4px 14px rgba(1, 33, 105, 0.25);
+    }
+
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .crest {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: rgba(255,255,255,0.12);
+      border: 1px solid rgba(212, 175, 55, 0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+    }
+
+    h1 {
+      font-family: 'Cinzel', serif;
+      font-size: 16px;
+      margin: 0;
+      letter-spacing: 0.4px;
+      color: #fff;
+    }
+
+    .subtitle {
+      font-size: 11px;
+      color: #CBD5E1;
+      margin-top: 2px;
+    }
+
+    .user-pill {
+      background: rgba(255,255,255,0.14);
+      border: 1px solid rgba(255,255,255,0.25);
+      color: #fff;
+      padding: 6px 10px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+
+    .sync-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(255,255,255,0.12);
+      font-size: 11px;
+      color: #E2E8F0;
+    }
+
+    .sync-status {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #10B981;
+      box-shadow: 0 0 6px #10B981;
+    }
+    .dot.offline { background: #F59E0B; box-shadow: none; }
+
+    .progress-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .progress-bar {
+      width: 80px;
+      height: 6px;
+      background: rgba(255,255,255,0.2);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      background: var(--uk-gold);
+      width: 0%;
+      transition: width 0.3s ease;
+    }
+
+    /* Abas de Navegação Inferior */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: #fff;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-around;
+      padding: 6px 4px 10px;
+      z-index: 1000;
+      box-shadow: 0 -2px 10px rgba(0,0,0,0.06);
+    }
+
+    .nav-btn {
+      background: none;
+      border: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      cursor: pointer;
+      padding: 4px 12px;
+      border-radius: 10px;
+    }
+
+    .nav-btn.active {
+      color: var(--uk-navy);
+      background: rgba(1, 33, 105, 0.08);
+    }
+
+    .nav-btn span.ico { font-size: 18px; }
+
+    /* Seções */
+    .view { display: none; padding: 12px; max-width: 860px; margin: 0 auto; }
+    .view.active { display: block; }
+
+    /* Filtros de Dias */
+    .day-scroller {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 10px;
+      margin-bottom: 8px;
+      scrollbar-width: none;
+    }
+    .day-scroller::-webkit-scrollbar { display: none; }
+
+    .chip {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text-main);
+      padding: 7px 13px;
+      border-radius: 99px;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .chip.active {
+      background: var(--uk-navy);
+      color: #fff;
+      border-color: var(--uk-navy);
+    }
+    .chip.kiko-chip {
+      border-color: #F472B6;
+      color: #BE185D;
+      background: #FDF2F8;
+    }
+    .chip.kiko-chip.active {
+      background: #BE185D;
+      color: #fff;
+    }
+
+    /* Cards do Roteiro */
+    .day-header {
+      background: var(--uk-navy);
+      color: #fff;
+      padding: 10px 14px;
+      border-radius: 12px 12px 0 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 14px;
+      border-left: 5px solid var(--uk-red);
+    }
+    .day-header h2 {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 700;
+    }
+    .day-badge {
+      font-size: 11px;
+      background: rgba(255,255,255,0.16);
+      padding: 3px 8px;
+      border-radius: 6px;
+    }
+
+    .card-list {
+      background: #fff;
+      border-radius: 0 0 12px 12px;
+      border: 1px solid var(--border);
+      border-top: none;
+      overflow: hidden;
+    }
+
+    .stop-item {
+      padding: 14px;
+      border-bottom: 1px solid var(--border);
+      transition: background 0.2s;
+    }
+    .stop-item:last-child { border-bottom: none; }
+    .stop-item.is-done {
+      background: var(--done-bg);
+    }
+
+    .stop-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .time-tag {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--uk-red);
+      background: #FEF2F2;
+      padding: 2px 8px;
+      border-radius: 6px;
+      margin-bottom: 4px;
+    }
+    .kiko-tag {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      color: #BE185D;
+      background: #FCE7F3;
+      padding: 2px 8px;
+      border-radius: 6px;
+      margin-bottom: 4px;
+      margin-left: 4px;
+    }
+
+    .stop-title {
+      font-size: 15px;
+      font-weight: 700;
+      margin: 0 0 4px;
+      color: var(--text-main);
+    }
+    .stop-item.is-done .stop-title {
+      text-decoration: line-through;
+      color: var(--done-text);
+    }
+
+    .stop-desc {
+      font-size: 13px;
+      color: var(--text-muted);
+      line-height: 1.45;
+      margin: 0 0 10px;
+    }
+
+    .stop-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .btn-group {
+      display: flex;
+      gap: 6px;
+    }
+
+    .btn-map {
+      background: #EFF6FF;
+      color: var(--uk-navy);
+      border: 1px solid #BFDBFE;
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      text-decoration: none;
+    }
+
+    .btn-check {
+      background: #fff;
+      color: var(--text-main);
+      border: 1.5px solid #CBD5E1;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.15s;
+    }
+    .btn-check.checked {
+      background: #10B981;
+      color: #fff;
+      border-color: #10B981;
+    }
+
+    .done-meta {
+      font-size: 11px;
+      color: var(--done-text);
+      font-weight: 600;
+    }
+
+    /* Mapa */
+    #map-container {
+      height: calc(100vh - 190px);
+      min-height: 420px;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 2px solid var(--uk-navy);
+      box-shadow: 0 4px 14px rgba(0,0,0,0.1);
+      position: relative;
+    }
+    #map { width: 100%; height: 100%; }
+
+    .city-switch {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .city-btn {
+      flex: 1;
+      padding: 9px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #fff;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .city-btn.active {
+      background: var(--uk-red);
+      color: #fff;
+      border-color: var(--uk-red);
+    }
+
+    /* Guia & Checklist */
+    .info-card {
+      background: #fff;
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 12px;
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--uk-navy);
+    }
+    .info-card h3 {
+      margin: 0 0 8px;
+      font-size: 15px;
+      color: var(--uk-navy);
+    }
+    .info-card ul {
+      margin: 0;
+      padding-left: 18px;
+      font-size: 13px;
+      color: var(--text-muted);
+      line-height: 1.55;
+    }
+    .info-card li { margin-bottom: 5px; }
+
+    /* Modal de Seleção de Viajante */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(1, 20, 66, 0.75);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 2000;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      background: #fff;
+      border-radius: 16px;
+      padding: 20px;
+      max-width: 360px;
+      width: 100%;
+      text-align: center;
+      border-top: 6px solid var(--uk-red);
+    }
+    .modal-box h3 {
+      font-family: 'Cinzel', serif;
+      margin: 0 0 6px;
+      color: var(--uk-navy);
+    }
+    .traveler-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 14px;
+    }
+    .traveler-btn {
+      padding: 12px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border);
+      background: #F8FAFC;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .traveler-btn:hover, .traveler-btn.selected {
+      border-color: var(--uk-navy);
+      background: #EFF6FF;
+      color: var(--uk-navy);
+    }
+  </style>
+</head>
+<body>
+  <div class="union-stripe"></div>
+  <header>
+    <div class="header-top">
+      <div class="brand">
+        <div class="crest">🇬🇧</div>
+        <div>
+          <h1>LONDRES & PARIS 2027</h1>
+          <div class="subtitle">09 a 17 Mar • Base: 110 Vauxhall Bridge Rd</div>
+        </div>
+      </div>
+      <button class="user-pill" onclick="openUserModal()">
+        <span>👤</span>
+        <span id="current-user-label">Escolher nome</span>
+      </button>
+    </div>
+    <div class="sync-bar">
+      <div class="sync-status">
+        <div class="dot" id="sync-dot"></div>
+        <span id="sync-text">Sincronizando...</span>
+      </div>
+      <div class="progress-wrap">
+        <span id="progress-label">0/0 feitos</span>
+        <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ABA 1: ROTEIRO -->
+  <main id="view-roteiro" class="view active">
+    <div class="day-scroller" id="day-filters"></div>
+    <div id="itinerary-container"></div>
+  </main>
+
+  <!-- ABA 2: MAPA INTERATIVO CARTO -->
+  <section id="view-mapa" class="view">
+    <div class="city-switch">
+      <button class="city-btn active" id="btn-city-lon" onclick="flyToCity('london')">🇬🇧 Londres + KIKO Gravação</button>
+      <button class="city-btn" id="btn-city-par" onclick="flyToCity('paris')">🇫🇷 Paris (16/03)</button>
+    </div>
+    <div id="map-container">
+      <div id="map"></div>
+    </div>
+  </section>
+
+  <!-- ABA 3: GUIA WISE, METRÔ E RESERVAS -->
+  <section id="view-guia" class="view">
+    <div class="info-card">
+      <h3>💳 Contas Wise nos Metrôs (Londres e Paris)</h3>
+      <ul>
+        <li><strong>Regra de ouro:</strong> Cada um dos 4 viajantes precisa encostar seu próprio meio na catraca.</li>
+        <li><strong>Casal 1 (Conta Wise 1):</strong> 1 pessoa usa o cartão físico por aproximação; a outra usa o cartão virtual na Carteira do Google / Apple Pay.</li>
+        <li><strong>Casal 2 (Conta Wise 2):</strong> Mesma divisão (1 físico + 1 celular NFC).</li>
+        <li><strong>Saída da estação:</strong> Sempre encoste o <em>mesmo</em> cartão ou celular usado na entrada.</li>
+      </ul>
+    </div>
+
+    <div class="info-card" style="border-left-color: var(--uk-red);">
+      <h3>🚄 Bate-Volta Paris (Segunda, 16/03)</h3>
+      <ul>
+        <li><strong>05h32:</strong> Primeiro metrô na estação <strong>Pimlico</strong> (Victoria Line) rumo a <em>King's Cross St. Pancras</em> (~12 min).</li>
+        <li><strong>05h45:</strong> Chegada na St. Pancras International para imigração UK/França + EES (portões fecham às 06h31 para o trem das <strong>07h01</strong>).</li>
+        <li><strong>Metrô em Paris:</strong> Tarifa única de <strong>€ 2,55</strong> por viagem direto por aproximação na catraca.</li>
+        <li><strong>Volta (Trem 21h01):</strong> Sair da Torre Eiffel até <strong>18h45</strong> para chegar na Gare du Nord antes das 19h45.</li>
+      </ul>
+    </div>
+
+    <div class="info-card" style="border-left-color: #BE185D;">
+      <h3>💄 KIKO Milano com Gravação a Laser</h3>
+      <ul>
+        <li><strong>Londres — 1 Oxford Street:</strong> Saída da estação <em>Tottenham Court Road</em> (Seg–Sáb 10h–21h).</li>
+        <li><strong>Londres — 262 Regent Street:</strong> Perto da <em>Oxford Circus</em> (Seg–Sáb 10h–20h30).</li>
+        <li><strong>Londres — Covent Garden (22 James St):</strong> Possui máquina, mas há aviso de fechamento temporário no site oficial — priorize Oxford ou Regent Street.</li>
+        <li><strong>Paris — 94 Rue de Rivoli:</strong> Bem no caminho entre o Louvre e o metrô Châtelet no dia 16/03.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- Navegação Inferior -->
+  <nav class="bottom-nav">
+    <button class="nav-btn active" onclick="switchTab('roteiro', this)">
+      <span class="ico">📋</span>
+      <span>Roteiro</span>
+    </button>
+    <button class="nav-btn" onclick="switchTab('mapa', this)">
+      <span class="ico">🗺️</span>
+      <span>Mapa CARTO</span>
+    </button>
+    <button class="nav-btn" onclick="switchTab('guia', this)">
+      <span class="ico">💡</span>
+      <span>Dicas & Wise</span>
+    </button>
+  </nav>
+
+  <!-- Modal Identificação do Viajante -->
+  <div class="modal-backdrop" id="user-modal">
+    <div class="modal-box">
+      <h3>Quem está usando?</h3>
+      <p style="font-size: 13px; color: #4B5563; margin: 0;">Seu nome aparecerá quando você marcar um item como feito.</p>
+      <div class="traveler-grid">
+        <button class="traveler-btn" onclick="setTraveler('Arthur')">👨🏻 Arthur</button>
+        <button class="traveler-btn" onclick="setTraveler('Esposa')">👩🏻 Esposa</button>
+        <button class="traveler-btn" onclick="setTraveler('Sogro')">👴🏻 Sogro</button>
+        <button class="traveler-btn" onclick="setTraveler('Sogra')">👵🏻 Sogra</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    // =========================================================================
+    // CONFIGURAÇÃO DO FIREBASE E CARTO API
+    // Cole abaixo a URL do seu Firebase Realtime Database (ex: https://seu-projeto.firebaseio.com)
+    // =========================================================================
+    const FIREBASE_DB_URL = "https://londres-paris-2027-default-rtdb.firebaseio.com/"; 
+    const CARTO_TILE_URL = "https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png?key=cb1_5wy1_1_47da2e0653e9fbc7102c6ef7";
+
+    const TRIP_DATA = [
+      {
+        dayId: "d1",
+        dayLabel: "09/03 Seg",
+        fullTitle: "Dia 1 • Segunda, 09/03 — Chegada em Londres",
+        city: "london",
+        items: [
+          {
+            id: "lhr_arrival",
+            time: "18h00",
+            title: "Pouso em Heathrow (LHR) + Deslocamento",
+            desc: "Imigração, malas e metrô: Piccadilly Line até Green Park + Victoria Line até Pimlico (~55 min).",
+            lat: 51.4700, lng: -0.4543
+          },
+          {
+            id: "airbnb_checkin",
+            time: "20h00",
+            title: "Check-in Airbnb • 110 Vauxhall Bridge Rd",
+            desc: "Base da viagem (entre Pimlico e Victoria). Passada rápida no Sainsbury's ou Tesco Express para café da manhã.",
+            lat: 51.4912, lng: -0.1367
+          }
+        ]
+      },
+      {
+        dayId: "d2",
+        dayLabel: "10/03 Ter",
+        fullTitle: "Dia 2 • Terça, 10/03 — Realeza, Sea Life, London Eye & Tâmisa",
+        city: "london",
+        items: [
+          {
+            id: "buckingham",
+            time: "10h15",
+            title: "Troca da Guarda — Palácio de Buckingham",
+            desc: "Chegar às 10h15 no Victoria Memorial para a cerimônia das 11h00. Caminhada pelo St. James's Park até Big Ben.",
+            lat: 51.5014, lng: -0.1419
+          },
+          {
+            id: "sealife",
+            time: "14h00",
+            title: "Sea Life London Aquarium",
+            desc: "Atravessar a Westminster Bridge (County Hall). Fecha às 16h00 nos dias de semana.",
+            lat: 51.5018, lng: -0.1195
+          },
+          {
+            id: "londoneye",
+            time: "16h30",
+            title: "London Eye + Passeio Noturno no Tâmisa",
+            desc: "Roda-gigante no fim da tarde e embarque logo abaixo no Waterloo Pier para o cruzeiro noturno incluso no combo.",
+            lat: 51.5033, lng: -0.1195
+          }
+        ]
+      },
+      {
+        dayId: "d3",
+        dayLabel: "11/03 Qua",
+        fullTitle: "Dia 3 • Quarta, 11/03 — Torre de Londres & Sky Garden",
+        city: "london",
+        items: [
+          {
+            id: "tower_london",
+            time: "09h00",
+            title: "Torre de Londres (Abertura)",
+            desc: "Metrô District/Circle até Tower Hill. Ir direto ver as Joias da Coroa na abertura antes das filas.",
+            lat: 51.5081, lng: -0.0759
+          },
+          {
+            id: "borough_market",
+            time: "13h00",
+            title: "Almoço no Borough Market (via Tower Bridge)",
+            desc: "Cruzar a Tower Bridge a pé e almoçar nas barracas gastronômicas do mercado.",
+            lat: 51.5055, lng: -0.0910
+          },
+          {
+            id: "sky_garden",
+            time: "16h30",
+            title: "Sky Garden (20 Fenchurch St)",
+            desc: "Mirante gratuito (reservar 3 semanas antes no site oficial para o fim de tarde).",
+            lat: 51.5113, lng: -0.0836
+          }
+        ]
+      },
+      {
+        dayId: "d4",
+        dayLabel: "12/03 Qui",
+        fullTitle: "Dia 4 • Quinta, 12/03 — Museus & South Kensington",
+        city: "london",
+        items: [
+          {
+            id: "nhm_london",
+            time: "10h00",
+            title: "Museu de História Natural",
+            desc: "Metrô até South Kensington (túnel coberto até a entrada). Entrada gratuita com reserva de horário.",
+            lat: 51.4967, lng: -0.1764
+          },
+          {
+            id: "hyde_harrods",
+            time: "14h30",
+            title: "Hyde Park & Harrods (Knightsbridge)",
+            desc: "Caminhada pelos jardins e parada na loja de departamentos Harrods.",
+            lat: 51.4994, lng: -0.1632
+          }
+        ]
+      },
+      {
+        dayId: "d5",
+        dayLabel: "13/03 Sex",
+        fullTitle: "Dia 5 • Sexta, 13/03 — Museu Britânico & KIKO Gravação",
+        city: "london",
+        items: [
+          {
+            id: "british_museum",
+            time: "10h00",
+            title: "Museu Britânico (Bloomsbury)",
+            desc: "Entrada gratuita (Pedra de Roseta, múmias egípcias). Reserva gratuita recomendada.",
+            lat: 51.5194, lng: -0.1270
+          },
+          {
+            id: "kiko_oxford",
+            time: "14h00",
+            title: "KIKO Milano • 1 Oxford Street (Gravação a Laser)",
+            desc: "Bem na saída da estação Tottenham Court Road. Grava nome/ícone na hora no 3D Hydra Lip Gloss.",
+            lat: 51.5162, lng: -0.1306,
+            isKiko: true
+          },
+          {
+            id: "kiko_regent",
+            time: "15h30",
+            title: "KIKO Milano • 262 Regent Street (Gravação a Laser)",
+            desc: "Segunda opção oficial em Londres com máquina de gravação a laser, próxima a Oxford Circus.",
+            lat: 51.5149, lng: -0.1419,
+            isKiko: true
+          },
+          {
+            id: "covent_piccadilly",
+            time: "18h00",
+            title: "Covent Garden, Soho & Piccadilly Circus",
+            desc: "Jantar e passeio noturno pelos letreiros iluminados do West End.",
+            lat: 51.5101, lng: -0.1342
+          }
+        ]
+      },
+      {
+        dayId: "d6",
+        dayLabel: "14/03 Sáb",
+        fullTitle: "Dia 6 • Sábado, 14/03 — Mercados de Sábado",
+        city: "london",
+        items: [
+          {
+            id: "camden_market",
+            time: "10h30",
+            title: "Camden Town & Stables Market",
+            desc: "Lojas alternativas, canal e almoço nas barracas de comida de rua.",
+            lat: 51.5416, lng: -0.1462
+          },
+          {
+            id: "notting_hill",
+            time: "15h00",
+            title: "Notting Hill & Portobello Road",
+            desc: "Casinhas coloridas e feira tradicional de sábado.",
+            lat: 51.5152, lng: -0.2054
+          }
+        ]
+      },
+      {
+        dayId: "d7",
+        dayLabel: "15/03 Dom",
+        fullTitle: "Dia 7 • Domingo, 15/03 — Dia Livre & Preparação Paris",
+        city: "london",
+        items: [
+          {
+            id: "sunday_free",
+            time: "11h00",
+            title: "Dia Coringa (Greenwich / Passeio Leve)",
+            desc: "Dia para descansar antes de Paris, repetir algum ponto favorito e separar passaportes e cartões Wise.",
+            lat: 51.4826, lng: -0.0077
+          }
+        ]
+      },
+      {
+        dayId: "d8",
+        dayLabel: "16/03 Seg",
+        fullTitle: "Dia 8 • Segunda, 16/03 — Bate-Volta Paris (Eurostar)",
+        city: "paris",
+        items: [
+          {
+            id: "eurostar_out",
+            time: "05h32",
+            title: "Saída Pimlico → St. Pancras (Trem 07h01)",
+            desc: "Primeiro metrô Victoria Line às 05h32. Chegar às 05h45 para imigração UK/França. Desembarque na Gare du Nord às 10h17.",
+            lat: 48.8809, lng: 2.3553
+          },
+          {
+            id: "louvre_paris",
+            time: "11h00",
+            title: "Museu do Louvre (+ KIKO Rue de Rivoli 94)",
+            desc: "Linha 4 até Châtelet + Linha 1 até Palais Royal. Na saída, a KIKO da Rue de Rivoli 94 também faz gravação!",
+            lat: 48.8606, lng: 2.3376,
+            isKiko: true
+          },
+          {
+            id: "arc_triomphe",
+            time: "14h30",
+            title: "Arco do Triunfo (Linha 1 Direta)",
+            desc: "Descer em Charles de Gaulle - Étoile e usar a passagem subterrânea para o monumento.",
+            lat: 48.8738, lng: 2.2950
+          },
+          {
+            id: "eiffel_tower",
+            time: "16h30",
+            title: "Torre Eiffel (via Trocadéro - Linha 6)",
+            desc: "Vista panorâmica no Trocadéro e descida até a base. Sair até 18h45 rumo à Gare du Nord (trem 21h01).",
+            lat: 48.8584, lng: 2.2945
+          }
+        ]
+      },
+      {
+        dayId: "d9",
+        dayLabel: "17/03 Ter",
+        fullTitle: "Dia 9 • Terça, 17/03 — Partida para Roma",
+        city: "london",
+        items: [
+          {
+            id: "checkout_lhr",
+            time: "10h00",
+            title: "Check-out Airbnb → Aeroporto Heathrow",
+            desc: "Saída às 10h00 da Vauxhall Bridge Rd 110. Metrô Victoria + Piccadilly Line até Heathrow (voo Roma às 16h00).",
+            lat: 51.4700, lng: -0.4543
+          }
+        ]
+      }
+    ];
+
+    // Estado Local & Sincronização
+    let checkedState = JSON.parse(localStorage.getItem("uk_trip_checks") || "{}");
+    let currentTraveler = localStorage.getItem("uk_trip_user") || "";
+    let activeFilter = "all";
+    let map, markersLayer;
+
+    function initApp() {
+      if (!currentTraveler) {
+        openUserModal();
+      } else {
+        document.getElementById("current-user-label").textContent = currentTraveler;
+      }
+
+      renderFilters();
+      renderItinerary();
+      updateProgress();
+      initSync();
+    }
+
+    function openUserModal() {
+      document.getElementById("user-modal").classList.add("open");
+    }
+
+    function setTraveler(name) {
+      currentTraveler = name;
+      localStorage.setItem("uk_trip_user", name);
+      document.getElementById("current-user-label").textContent = name;
+      document.getElementById("user-modal").classList.remove("open");
+    }
+
+    // Sincronização via Firebase REST API
+    async function fetchRemoteState() {
+      if (!FIREBASE_DB_URL) {
+        setSyncStatus(false, "Modo Local (cole URL Firebase)");
+        return;
+      }
+      try {
+        const res = await fetch(`${FIREBASE_DB_URL.replace(/\/$/, "")}/checks.json`);
+        if (!res.ok) throw new Error("Erro HTTP");
+        const data = await res.json();
+        if (data && typeof data === "object") {
+          checkedState = data;
+          localStorage.setItem("uk_trip_checks", JSON.stringify(checkedState));
+          renderItinerary();
+          updateProgress();
+        }
+        setSyncStatus(true, "Sincronizado em tempo real");
+      } catch (e) {
+        setSyncStatus(false, "Offline (salvo no aparelho)");
+      }
+    }
+
+    async function pushItemState(itemId, value) {
+      localStorage.setItem("uk_trip_checks", JSON.stringify(checkedState));
+      if (!FIREBASE_DB_URL) return;
+      try {
+        const url = `${FIREBASE_DB_URL.replace(/\/$/, "")}/checks/${itemId}.json`;
+        await fetch(url, {
+          method: value ? "PUT" : "DELETE",
+          headers: { "Content-Type": "application/json" },
+          body: value ? JSON.stringify(value) : null
+        });
+        setSyncStatus(true, "Atualizado para os 4!");
+      } catch (e) {
+        setSyncStatus(false, "Sem rede • sincroniza depois");
+      }
+    }
+
+    function setSyncStatus(online, text) {
+      const dot = document.getElementById("sync-dot");
+      const label = document.getElementById("sync-text");
+      dot.className = online ? "dot" : "dot offline";
+      label.textContent = text;
+    }
+
+    function initSync() {
+      fetchRemoteState();
+      if (FIREBASE_DB_URL) {
+        setInterval(fetchRemoteState, 5000);
+      }
+    }
+
+    function toggleCheck(itemId) {
+      if (!currentTraveler) {
+        openUserModal();
+        return;
+      }
+      if (checkedState[itemId]) {
+        delete checkedState[itemId];
+        pushItemState(itemId, null);
+      } else {
+        const now = new Date();
+        const hhmm = now.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+        const payload = { by: currentTraveler, at: hhmm };
+        checkedState[itemId] = payload;
+        pushItemState(itemId, payload);
+      }
+      renderItinerary();
+      updateProgress();
+      refreshMapMarkers();
+    }
+
+    function updateProgress() {
+      let total = 0;
+      let done = 0;
+      TRIP_DATA.forEach(d => d.items.forEach(i => {
+        total++;
+        if (checkedState[i.id]) done++;
+      }));
+      document.getElementById("progress-label").textContent = `${done}/${total} feitos`;
+      document.getElementById("progress-fill").style.width = `${Math.round((done / total) * 100)}%`;
+    }
+
+    function renderFilters() {
+      const container = document.getElementById("day-filters");
+      let html = `<button class="chip ${activeFilter === 'all' ? 'active' : ''}" onclick="setFilter('all')">Todos os Dias</button>`;
+      html += `<button class="chip kiko-chip ${activeFilter === 'kiko' ? 'active' : ''}" onclick="setFilter('kiko')">💄 KIKO Gravação</button>`;
+      TRIP_DATA.forEach(d => {
+        html += `<button class="chip ${activeFilter === d.dayId ? 'active' : ''}" onclick="setFilter('${d.dayId}')">${d.dayLabel}</button>`;
+      });
+      container.innerHTML = html;
+    }
+
+    function setFilter(f) {
+      activeFilter = f;
+      renderFilters();
+      renderItinerary();
+    }
+
+    function renderItinerary() {
+      const container = document.getElementById("itinerary-container");
+      let html = "";
+
+      TRIP_DATA.forEach(day => {
+        if (activeFilter !== "all" && activeFilter !== "kiko" && activeFilter !== day.dayId) return;
+
+        const filteredItems = activeFilter === "kiko"
+          ? day.items.filter(i => i.isKiko)
+          : day.items;
+
+        if (filteredItems.length === 0) return;
+
+        html += `
+          <div class="day-header">
+            <h2>${day.fullTitle}</h2>
+            <span class="day-badge">${day.city === 'paris' ? '🇫🇷 Paris' : '🇬🇧 Londres'}</span>
+          </div>
+          <div class="card-list">
+        `;
+
+        filteredItems.forEach(item => {
+          const checkInfo = checkedState[item.id];
+          const isDone = Boolean(checkInfo);
+          html += `
+            <div class="stop-item ${isDone ? 'is-done' : ''}">
+              <div class="stop-top">
+                <div>
+                  <span class="time-tag">⏰ ${item.time}</span>
+                  ${item.isKiko ? '<span class="kiko-tag">✨ Gravação a Laser</span>' : ''}
+                  <h3 class="stop-title">${item.title}</h3>
+                </div>
+              </div>
+              <p class="stop-desc">${item.desc}</p>
+              <div class="stop-actions">
+                <div class="btn-group">
+                  <button class="btn-check ${isDone ? 'checked' : ''}" onclick="toggleCheck('${item.id}')">
+                    ${isDone ? '✅ Feito' : '⬜ Marcar Feito'}
+                  </button>
+                  <button class="btn-map" onclick="focusOnMap(${item.lat}, ${item.lng}, '${item.title.replace(/'/g, "\\'")}')">
+                    📍 Mapa
+                  </button>
+                </div>
+                ${isDone ? `<span class="done-meta">Marcado por ${checkInfo.by} às ${checkInfo.at}</span>` : ''}
+              </div>
+            </div>
+          `;
+        });
+
+        html += `</div>`;
+      });
+
+      container.innerHTML = html;
+    }
+
+    // =========================================================================
+    // MAPA INTERATIVO COM CARTO BASEMAPS API
+    // =========================================================================
+    function initMap() {
+      if (map) return;
+      map = L.map("map").setView([51.5033, -0.1195], 13);
+      L.tileLayer(CARTO_TILE_URL, {
+        maxZoom: 19,
+        attribution: '&copy; OpenStreetMap &copy; CARTO'
+      }).addTo(map);
+
+      markersLayer = L.layerGroup().addTo(map);
+      refreshMapMarkers();
+    }
+
+    function refreshMapMarkers() {
+      if (!markersLayer) return;
+      markersLayer.clearLayers();
+
+      TRIP_DATA.forEach(day => {
+        day.items.forEach(item => {
+          const isDone = Boolean(checkedState[item.id]);
+          const color = isDone ? "#10B981" : (item.isKiko ? "#BE185D" : "#C8102E");
+
+          const icon = L.divIcon({
+            className: "custom-pin",
+            html: `<div style="background:${color};width:26px;height:26px;border-radius:50%;border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,0.35);display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;font-weight:bold;">${isDone ? '✓' : (item.isKiko ? '💄' : '•')}</div>`,
+            iconSize: [26, 26],
+            iconAnchor: [13, 13]
+          });
+
+          const marker = L.marker([item.lat, item.lng], { icon }).addTo(markersLayer);
+          marker.bindPopup(`
+            <div style="font-family:sans-serif;min-width:190px;">
+              <strong style="color:#012169;">${item.title}</strong><br/>
+              <small style="color:#C8102E;font-weight:bold;">${day.dayLabel} • ${item.time}</small>
+              <p style="margin:6px 0;font-size:12px;color:#374151;">${item.desc}</p>
+              <button onclick="toggleCheck('${item.id}')" style="background:${isDone ? '#10B981' : '#012169'};color:#fff;border:none;padding:6px 10px;border-radius:6px;font-size:12px;font-weight:bold;cursor:pointer;width:100%;">
+                ${isDone ? '✅ Concluído (desmarcar)' : '⬜ Marcar como Feito'}
+              </button>
+            </div>
+          `);
+        });
+      });
+    }
+
+    function switchTab(tabName, btnEl) {
+      document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+      document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+      document.getElementById(`view-${tabName}`).classList.add("active");
+      if (btnEl) btnEl.classList.add("active");
+
+      if (tabName === "mapa") {
+        initMap();
+        setTimeout(() => map.invalidateSize(), 150);
+      }
+    }
+
+    function flyToCity(city) {
+      document.getElementById("btn-city-lon").classList.toggle("active", city === "london");
+      document.getElementById("btn-city-par").classList.toggle("active", city === "paris");
+      if (!map) initMap();
+      if (city === "london") {
+        map.flyTo([51.5050, -0.1150], 13);
+      } else {
+        map.flyTo([48.8660, 2.3200], 13);
+      }
+    }
+
+    function focusOnMap(lat, lng, title) {
+      const mapNavBtn = document.querySelectorAll(".nav-btn")[1];
+      switchTab("mapa", mapNavBtn);
+      setTimeout(() => {
+        map.flyTo([lat, lng], 16);
+      }, 200);
+    }
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    }
+
+    initApp();
+  </script>
+</body>
+</html>
