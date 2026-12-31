@@ -253,6 +253,8 @@
       background: rgba(255,255,255,0.16);
       padding: 3px 8px;
       border-radius: 6px;
+      white-space: nowrap;
+      margin-left: 8px;
     }
 
     .card-list {
@@ -592,7 +594,7 @@
     // CONFIGURAÇÃO DO FIREBASE E CARTO API
     // Cole abaixo a URL do seu Firebase Realtime Database (ex: https://seu-projeto.firebaseio.com)
     // =========================================================================
-    const FIREBASE_DB_URL = "https://londres-paris-2027-default-rtdb.firebaseio.com/"; 
+    const FIREBASE_DB_URL = "https://londres-paris-2027-default-rtdb.firebaseio.com"; 
     const CARTO_TILE_URL = "https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png?key=cb1_5wy1_1_47da2e0653e9fbc7102c6ef7";
 
     const TRIP_DATA = [
@@ -621,14 +623,43 @@
       {
         dayId: "d2",
         dayLabel: "10/03 Ter",
-        fullTitle: "Dia 2 • Terça, 10/03 — Realeza, Sea Life, London Eye & Tâmisa",
+        fullTitle: "Dia 2 • Terça, 10/03 — Torre de Londres & Sky Garden",
+        city: "london",
+        items: [
+          {
+            id: "tower_london",
+            time: "09h00",
+            title: "Torre de Londres (Abertura)",
+            desc: "Metrô District/Circle até Tower Hill. Ir direto ver as Joias da Coroa na abertura antes das filas e fazer o tour com os Beefeaters.",
+            lat: 51.5081, lng: -0.0759
+          },
+          {
+            id: "borough_market",
+            time: "13h00",
+            title: "Almoço no Borough Market (via Tower Bridge)",
+            desc: "Cruzar a Tower Bridge a pé até a margem sul e almoçar nas barracas gastronômicas do mercado.",
+            lat: 51.5055, lng: -0.0910
+          },
+          {
+            id: "sky_garden",
+            time: "16h30",
+            title: "Sky Garden (20 Fenchurch St)",
+            desc: "Mirante gratuito (reservar 3 semanas antes no site oficial para o fim de tarde).",
+            lat: 51.5113, lng: -0.0836
+          }
+        ]
+      },
+      {
+        dayId: "d3",
+        dayLabel: "11/03 Qua",
+        fullTitle: "Dia 3 • Quarta, 11/03 — Troca da Guarda, London Eye & Tâmisa",
         city: "london",
         items: [
           {
             id: "buckingham",
             time: "10h15",
-            title: "Troca da Guarda — Palácio de Buckingham",
-            desc: "Chegar às 10h15 no Victoria Memorial para a cerimônia das 11h00. Caminhada pelo St. James's Park até Big Ben.",
+            title: "Troca da Guarda — Palácio de Buckingham (Dia Garantido)",
+            desc: "Quarta-feira é dia fixo da cerimônia às 11h00! Chegar às 10h15 no Victoria Memorial. Depois caminhar pelo St. James's Park até o Big Ben.",
             lat: 51.5014, lng: -0.1419
           },
           {
@@ -648,53 +679,24 @@
         ]
       },
       {
-        dayId: "d3",
-        dayLabel: "11/03 Qua",
-        fullTitle: "Dia 3 • Quarta, 11/03 — Torre de Londres & Sky Garden",
-        city: "london",
-        items: [
-          {
-            id: "tower_london",
-            time: "09h00",
-            title: "Torre de Londres (Abertura)",
-            desc: "Metrô District/Circle até Tower Hill. Ir direto ver as Joias da Coroa na abertura antes das filas.",
-            lat: 51.5081, lng: -0.0759
-          },
-          {
-            id: "borough_market",
-            time: "13h00",
-            title: "Almoço no Borough Market (via Tower Bridge)",
-            desc: "Cruzar a Tower Bridge a pé e almoçar nas barracas gastronômicas do mercado.",
-            lat: 51.5055, lng: -0.0910
-          },
-          {
-            id: "sky_garden",
-            time: "16h30",
-            title: "Sky Garden (20 Fenchurch St)",
-            desc: "Mirante gratuito (reservar 3 semanas antes no site oficial para o fim de tarde).",
-            lat: 51.5113, lng: -0.0836
-          }
-        ]
-      },
-      {
         dayId: "d4",
         dayLabel: "12/03 Qui",
-        fullTitle: "Dia 4 • Quinta, 12/03 — Museus & South Kensington",
+        fullTitle: "Dia 4 • Quinta, 12/03 — Museus & Kensington Gardens",
         city: "london",
         items: [
           {
             id: "nhm_london",
             time: "10h00",
-            title: "Museu de História Natural",
+            title: "Museu de História Natural (South Kensington)",
             desc: "Metrô até South Kensington (túnel coberto até a entrada). Entrada gratuita com reserva de horário.",
             lat: 51.4967, lng: -0.1764
           },
           {
-            id: "hyde_harrods",
+            id: "kensington_park",
             time: "14h30",
-            title: "Hyde Park & Harrods (Knightsbridge)",
-            desc: "Caminhada pelos jardins e parada na loja de departamentos Harrods.",
-            lat: 51.4994, lng: -0.1632
+            title: "Kensington Gardens, Albert Memorial & Hyde Park",
+            desc: "Passeio pelos jardins reais, Palácio de Kensington e lago Serpentine.",
+            lat: 51.5024, lng: -0.1777
           }
         ]
       },
@@ -730,8 +732,8 @@
           {
             id: "covent_piccadilly",
             time: "18h00",
-            title: "Covent Garden, Soho & Piccadilly Circus",
-            desc: "Jantar e passeio noturno pelos letreiros iluminados do West End.",
+            title: "Covent Garden, Soho & Piccadilly Circus (Noite)",
+            desc: "Artistas de rua no mercado coberto, jantar no Soho/Chinatown e letreiros iluminados à noite.",
             lat: 51.5101, lng: -0.1342
           }
         ]
@@ -761,15 +763,36 @@
       {
         dayId: "d7",
         dayLabel: "15/03 Dom",
-        fullTitle: "Dia 7 • Domingo, 15/03 — Dia Livre & Preparação Paris",
+        fullTitle: "Dia 7 • Domingo, 15/03 — Piccadilly, The Mall & Harrods",
         city: "london",
         items: [
           {
-            id: "sunday_free",
-            time: "11h00",
-            title: "Dia Coringa (Greenwich / Passeio Leve)",
-            desc: "Dia para descansar antes de Paris, repetir algum ponto favorito e separar passaportes e cartões Wise.",
-            lat: 51.4826, lng: -0.0077
+            id: "waterstones_fortnum",
+            time: "11h30",
+            title: "Waterstones Piccadilly & Fortnum & Mason",
+            desc: "Conhecer a maior livraria da Europa (6 andares) e a loja histórica fornecedora da Família Real (chás, biscoitos e presentes) na Piccadilly.",
+            lat: 51.5084, lng: -0.1384
+          },
+          {
+            id: "hard_rock_piccadilly",
+            time: "13h30",
+            title: "Hard Rock Cafe London (Old Park Lane / Piccadilly)",
+            desc: "Almoço e loja oficial no primeiro Hard Rock Cafe do mundo, bem ao lado do Green Park.",
+            lat: 51.5038, lng: -0.1494
+          },
+          {
+            id: "the_mall_statues",
+            time: "15h15",
+            title: "Caminhada pela The Mall • Estátuas Rainha Mãe & Rei George VI",
+            desc: "Passeio pela avenida cerimonial real passando pelo monumento da Rainha Mãe e do Rei George VI (Carlton House Terrace / Waterloo Place).",
+            lat: 51.5059, lng: -0.1326
+          },
+          {
+            id: "harrods_sunday",
+            time: "16h30",
+            title: "Harrods (Knightsbridge)",
+            desc: "Visitar os salões icônicos da Harrods (Food Halls, escadaria egípcia e souvenirs). Domingo abre até 18h00 — depois voltar cedo para preparar Paris.",
+            lat: 51.4994, lng: -0.1632
           }
         ]
       },
@@ -1089,7 +1112,7 @@
     }
 
     if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("./sw.js").catch(() => {});
+      navigator.serviceWorker.register("./sw.js?v=3").catch(() => {});
     }
 
     initApp();
