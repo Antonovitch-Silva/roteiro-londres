@@ -659,7 +659,7 @@
             id: "buckingham",
             time: "10h15",
             title: "Troca da Guarda — Palácio de Buckingham (Dia Garantido)",
-            desc: "Quarta-feira é dia fixo da cerimônia às 11h00! Chegar às 10h15 no Victoria Memorial. Depois caminhar pelo St. James's Park até o Big Ben.",
+            desc: "Quarta-feira é dia fixo da cerimônia às 11h00! Chegar às 10h15 no Victoria Memorial. Depois caminhar com calma pelo St. James's Park até o Big Ben e almoçar.",
             lat: 51.5014, lng: -0.1419
           },
           {
@@ -741,21 +741,28 @@
       {
         dayId: "d6",
         dayLabel: "14/03 Sáb",
-        fullTitle: "Dia 6 • Sábado, 14/03 — Mercados de Sábado",
+        fullTitle: "Dia 6 • Sábado, 14/03 — Abadia de Westminster & Mercados",
         city: "london",
         items: [
           {
+            id: "westminster_abbey",
+            time: "09h00",
+            title: "Abadia de Westminster (Abertura)",
+            desc: "Apenas 15 min a pé do Airbnb na Vauxhall Bridge Rd (ou 1 estação até Westminster). Visita às 09h00 com ingresso antecipado antes das filas.",
+            lat: 51.4993, lng: -0.1273
+          },
+          {
             id: "camden_market",
-            time: "10h30",
+            time: "11h15",
             title: "Camden Town & Stables Market",
-            desc: "Lojas alternativas, canal e almoço nas barracas de comida de rua.",
+            desc: "Metrô Northern Line direto de Westminster/Charing Cross até Camden Town. Lojas alternativas, canal e almoço nas barracas de comida.",
             lat: 51.5416, lng: -0.1462
           },
           {
             id: "notting_hill",
-            time: "15h00",
+            time: "15h30",
             title: "Notting Hill & Portobello Road",
-            desc: "Casinhas coloridas e feira tradicional de sábado.",
+            desc: "Casinhas coloridas e feira tradicional de sábado no fim da tarde.",
             lat: 51.5152, lng: -0.2054
           }
         ]
@@ -1112,7 +1119,7 @@
     }
 
     if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("./sw.js?v=3").catch(() => {});
+      navigator.serviceWorker.register("./sw.js?v=4").catch(() => {});
     }
 
     initApp();
