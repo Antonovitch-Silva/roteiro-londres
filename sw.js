@@ -1,8 +1,9 @@
-const CACHE_NAME = 'uk-trip-v6';
+const CACHE_NAME = 'uk-trip-v7';
 const ASSETS = [
   './',
   './index.html',
   './reservas.html',
+  './lista-desejos.html',
   './manifest.json',
   'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css',
   'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'
