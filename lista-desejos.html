@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#012169" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -79,9 +79,9 @@
       color: #E2E8F0;
       font-size: 11px;
     }
-    .sync-status { gap: 6px; }
-    .dot { width: 8px; height: 8px; border-radius: 50%; background: #10B981; }
-    .dot.offline { background: #F59E0B; }
+    .sync-status { gap: 6px; cursor: pointer; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: #10B981; box-shadow: 0 0 6px #10B981; }
+    .dot.offline { background: #F59E0B; box-shadow: none; }
     .container { max-width: 860px; margin: 0 auto; padding: 14px 12px; }
     .intro-card {
       margin-bottom: 12px;
@@ -134,6 +134,7 @@
     .wish-card.purchased { border-left-color: #10B981; background: #F0FDF4; }
     .wish-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
     .wish-title { margin: 0 0 5px; font-size: 15px; font-weight: 700; overflow-wrap: anywhere; }
+    .wish-card.purchased .wish-title { text-decoration: line-through; color: #065F46; }
     .badge {
       display: inline-block;
       margin: 0 4px 5px 0;
@@ -194,6 +195,7 @@
       font: 600 10px 'Plus Jakarta Sans', sans-serif;
       text-decoration: none;
       white-space: nowrap;
+      flex: 1;
     }
     .nav-btn.active { background: rgba(1,33,105,.08); color: var(--uk-navy); }
     .nav-btn .ico { font-size: 17px; }
@@ -257,7 +259,7 @@
       <button class="user-pill" type="button" onclick="openUserModal()"><span>👤</span><span id="current-user-label">Escolher nome</span></button>
     </div>
     <div class="sync-bar">
-      <div class="sync-status"><span class="dot" id="sync-dot"></span><span id="sync-text">Sincronizando...</span></div>
+      <div class="sync-status" onclick="fetchWishlist(true)" title="Toque para atualizar"><span class="dot" id="sync-dot"></span><span id="sync-text">Sincronizando...</span></div>
       <span id="wish-count">0 itens</span>
     </div>
   </header>
@@ -272,6 +274,11 @@
       <input class="form-control search" id="search-filter" type="search" placeholder="🔎 Buscar produto ou loja" aria-label="Buscar produto ou loja" />
       <select class="form-control" id="category-filter" aria-label="Filtrar por categoria"><option value="">Todas as categorias</option></select>
       <select class="form-control" id="store-filter" aria-label="Filtrar por loja"><option value="">Todas as lojas</option></select>
+      <select class="form-control search" id="status-filter" aria-label="Filtrar por status">
+        <option value="">Todos (pendentes e comprados)</option>
+        <option value="pending">⏳ Apenas pendentes</option>
+        <option value="purchased">✅ Apenas comprados</option>
+      </select>
     </div>
     <section id="wishlist-container" aria-live="polite"></section>
   </main>
@@ -285,7 +292,7 @@
   </nav>
 
   <div class="modal-backdrop" id="user-modal">
-    <div class="modal-box">
+    <div class="modal-box" style="text-align:center;">
       <h3>Quem está usando?</h3>
       <p style="font-size:13px;color:#4B5563;margin:0;">Seu nome ficará registrado nos produtos adicionados.</p>
       <div class="traveler-grid">
@@ -303,7 +310,7 @@
       <input type="hidden" id="wish-id" />
       <div class="form-group">
         <label for="wish-title">Produto *</label>
-        <input class="form-control" id="wish-title" maxlength="120" required placeholder="Ex.: Casaco impermeável" />
+        <input class="form-control" id="wish-title" maxlength="120" required placeholder="Ex.: Gloss KIKO 3D Hydra" />
       </div>
       <div class="form-group">
         <label for="wish-category">Categoria</label>
@@ -319,7 +326,7 @@
       </div>
       <div class="form-group">
         <label for="wish-store">Loja</label>
-        <input class="form-control" id="wish-store" maxlength="100" placeholder="Ex.: Boots, Harrods, Primark" />
+        <input class="form-control" id="wish-store" maxlength="100" placeholder="Ex.: KIKO Oxford St, Fortnum & Mason, Harrods" />
       </div>
       <div class="form-group">
         <label for="wish-url">Link do produto</label>
@@ -327,7 +334,7 @@
       </div>
       <div class="form-group">
         <label for="wish-notes">Observações</label>
-        <textarea class="form-control" id="wish-notes" maxlength="500" placeholder="Tamanho, cor, preço estimado ou outras informações"></textarea>
+        <textarea class="form-control" id="wish-notes" maxlength="500" placeholder="Tamanho, cor, gravação a laser ou preço estimado"></textarea>
       </div>
       <div class="modal-footer">
         <button class="btn-cancel" type="button" onclick="closeWishModal()">Cancelar</button>
@@ -339,7 +346,10 @@
   <script>
     const FIREBASE_DB_URL = "https://londres-paris-2027-default-rtdb.firebaseio.com";
     const STORAGE_KEY = "uk_trip_wishlist";
+    const ETAG_KEY = "uk_etag_wishlist";
+
     let wishlist = loadLocalWishlist();
+    let lastWishlistEtag = localStorage.getItem(ETAG_KEY) || "";
     let currentTraveler = localStorage.getItem("uk_trip_user") || "";
     let syncInProgress = false;
     let activeSyncTasks = 0;
@@ -356,6 +366,11 @@
 
     function saveLocalWishlist() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(wishlist));
+    }
+
+    function clearWishlistEtag() {
+      lastWishlistEtag = "";
+      localStorage.removeItem(ETAG_KEY);
     }
 
     function setSyncStatus(online, text) {
@@ -400,15 +415,32 @@
 
     function firebaseBase() { return FIREBASE_DB_URL.replace(/\/$/, ""); }
 
-    async function fetchWishlist() {
+    async function fetchWishlist(force = false) {
       if (syncInProgress) return;
       beginSync();
+      setSyncStatus(true, "Verificando...");
       const revision = wishlistRevision;
+
       try {
-        const response = await fetch(`${firebaseBase()}/wishlist.json`);
+        const headers = { "X-Firebase-ETag": "true" };
+        if (!force && lastWishlistEtag) {
+          headers["If-None-Match"] = lastWishlistEtag;
+        }
+
+        const response = await fetch(`${firebaseBase()}/wishlist.json`, { headers });
+
+        if (response.status === 304) {
+          setSyncStatus(true, "Sincronizado (toque p/ atualizar)");
+          return;
+        }
+
         if (!response.ok) throw new Error(`Firebase respondeu ${response.status}`);
+
+        const newEtag = response.headers.get("ETag") || "";
         const data = await response.json();
+
         if (revision !== wishlistRevision) return;
+
         if (data == null && Object.keys(wishlist).length) {
           const localItems = { ...wishlist };
           await Promise.all(Object.entries(localItems).map(async ([id, item]) => {
@@ -425,10 +457,14 @@
           setSyncStatus(true, "Lista local salva no banco");
           return;
         }
+
+        lastWishlistEtag = newEtag;
+        if (lastWishlistEtag) localStorage.setItem(ETAG_KEY, lastWishlistEtag);
+
         wishlist = data && typeof data === "object" && !Array.isArray(data) ? data : {};
         saveLocalWishlist();
         renderWishlist();
-        setSyncStatus(true, "Sincronizado em tempo real");
+        setSyncStatus(true, "Sincronizado (toque p/ atualizar)");
       } catch (error) {
         setSyncStatus(false, "Offline • dados salvos neste aparelho");
       } finally {
@@ -438,6 +474,7 @@
 
     async function saveRemoteItem(id, item) {
       beginSync();
+      clearWishlistEtag();
       setSyncStatus(false, "Salvando no banco...");
       try {
         const response = await fetch(`${firebaseBase()}/wishlist/${encodeURIComponent(id)}.json`, {
@@ -456,6 +493,7 @@
 
     async function deleteRemoteItem(id) {
       beginSync();
+      clearWishlistEtag();
       setSyncStatus(false, "Removendo do banco...");
       try {
         const response = await fetch(`${firebaseBase()}/wishlist/${encodeURIComponent(id)}.json`, { method: "DELETE" });
@@ -489,14 +527,19 @@
       const container = document.getElementById("wishlist-container");
       const allItems = Object.values(wishlist).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
       document.getElementById("wish-count").textContent = `${allItems.length} ${allItems.length === 1 ? "item" : "itens"}`;
+
       const query = document.getElementById("search-filter").value.trim().toLocaleLowerCase("pt-BR");
       const category = document.getElementById("category-filter").value;
       const store = document.getElementById("store-filter").value;
+      const status = document.getElementById("status-filter").value;
+
       const filtered = allItems.filter(item =>
         (!category || item.category === category) &&
         (!store || item.store === store) &&
+        (!status || (status === "purchased" ? item.purchased : !item.purchased)) &&
         (!query || `${item.title || ""} ${item.store || ""} ${item.category || ""} ${item.notes || ""}`.toLocaleLowerCase("pt-BR").includes(query))
       );
+
       container.replaceChildren();
       if (!filtered.length) {
         const empty = document.createElement("div");
@@ -636,7 +679,7 @@
       }
     });
 
-    ["search-filter", "category-filter", "store-filter"].forEach(id => {
+    ["search-filter", "category-filter", "store-filter", "status-filter"].forEach(id => {
       document.getElementById(id).addEventListener(id === "search-filter" ? "input" : "change", renderWishlist);
     });
 
@@ -645,10 +688,15 @@
     } else {
       document.getElementById("current-user-label").textContent = currentTraveler;
     }
+
     renderWishlist();
     fetchWishlist();
-    setInterval(fetchWishlist, 8000);
-    if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js?v=5").catch(() => {});
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") fetchWishlist();
+    });
+
+    if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js?v=8").catch(() => {});
   </script>
 </body>
 </html>
