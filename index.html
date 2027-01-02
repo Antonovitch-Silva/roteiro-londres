@@ -34,10 +34,9 @@
       font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
       background: var(--bg-cream);
       color: var(--text-main);
-      padding-bottom: 76px;
+      padding-bottom: 78px;
     }
 
-    /* Faixa superior estilo Union Jack */
     .union-stripe {
       height: 5px;
       background: linear-gradient(90deg, var(--uk-red) 0%, var(--uk-red) 33%, #ffffff 33%, #ffffff 36%, var(--uk-navy) 36%, var(--uk-navy) 64%, #ffffff 64%, #ffffff 67%, var(--uk-red) 67%, var(--uk-red) 100%);
@@ -122,6 +121,7 @@
       display: flex;
       align-items: center;
       gap: 6px;
+      cursor: pointer;
     }
 
     .dot {
@@ -162,7 +162,7 @@
       border-top: 1px solid var(--border);
       display: flex;
       justify-content: space-around;
-      padding: 6px 4px 10px;
+      padding: 6px 2px 10px;
       z-index: 1000;
       box-shadow: 0 -2px 10px rgba(0,0,0,0.06);
     }
@@ -178,8 +178,10 @@
       font-weight: 600;
       color: var(--text-muted);
       cursor: pointer;
-      padding: 4px 6px;
+      padding: 4px 10px;
       border-radius: 10px;
+      flex: 1;
+      text-decoration: none;
     }
 
     .nav-btn.active {
@@ -271,16 +273,7 @@
       transition: background 0.2s;
     }
     .stop-item:last-child { border-bottom: none; }
-    .stop-item.is-done {
-      background: var(--done-bg);
-    }
-
-    .stop-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 10px;
-    }
+    .stop-item.is-done { background: var(--done-bg); }
 
     .time-tag {
       display: inline-block;
@@ -330,10 +323,7 @@
       gap: 8px;
     }
 
-    .btn-group {
-      display: flex;
-      gap: 6px;
-    }
+    .btn-group { display: flex; gap: 6px; flex-wrap: wrap; }
 
     .btn-map {
       background: #EFF6FF;
@@ -388,11 +378,7 @@
     }
     #map { width: 100%; height: 100%; }
 
-    .city-switch {
-      display: flex;
-      gap: 8px;
-      margin-bottom: 10px;
-    }
+    .city-switch { display: flex; gap: 8px; margin-bottom: 10px; }
     .city-btn {
       flex: 1;
       padding: 9px;
@@ -409,7 +395,7 @@
       border-color: var(--uk-red);
     }
 
-    /* Guia & Checklist */
+    /* Guia & Dicas */
     .info-card {
       background: #fff;
       border-radius: 12px;
@@ -436,7 +422,7 @@
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(1, 20, 66, 0.75);
+      background: rgba(1, 20, 66, 0.78);
       display: none;
       align-items: center;
       justify-content: center;
@@ -473,7 +459,7 @@
       font-size: 14px;
       cursor: pointer;
     }
-    .traveler-btn:hover, .traveler-btn.selected {
+    .traveler-btn:hover {
       border-color: var(--uk-navy);
       background: #EFF6FF;
       color: var(--uk-navy);
@@ -497,7 +483,7 @@
       </button>
     </div>
     <div class="sync-bar">
-      <div class="sync-status">
+      <div class="sync-status" onclick="fetchRemoteState(true)" title="Toque para atualizar">
         <div class="dot" id="sync-dot"></div>
         <span id="sync-text">Sincronizando...</span>
       </div>
@@ -525,7 +511,7 @@
     </div>
   </section>
 
-  <!-- ABA 3: GUIA WISE, METRÔ E RESERVAS -->
+  <!-- ABA 3: GUIA WISE & METRÔ -->
   <section id="view-guia" class="view">
     <div class="info-card">
       <h3>💳 Contas Wise nos Metrôs (Londres e Paris)</h3>
@@ -558,19 +544,15 @@
     </div>
   </section>
 
-<!-- Navegação Inferior no index.html -->
+  <!-- Navegação Inferior -->
   <nav class="bottom-nav">
     <button class="nav-btn active" onclick="switchTab('roteiro', this)">
       <span class="ico">📋</span>
       <span>Roteiro</span>
     </button>
-    <a href="./reservas.html" class="nav-btn" style="text-decoration:none;">
+    <a href="./reservas.html" class="nav-btn">
       <span class="ico">🎟️</span>
       <span>Reservas</span>
-    </a>
-    <a href="./lista-desejos.html" class="nav-btn" style="text-decoration:none;">
-      <span class="ico">🛍️</span>
-      <span>Desejos</span>
     </a>
     <button class="nav-btn" onclick="switchTab('mapa', this)">
       <span class="ico">🗺️</span>
@@ -589,9 +571,9 @@
       <p style="font-size: 13px; color: #4B5563; margin: 0;">Seu nome aparecerá quando você marcar um item como feito.</p>
       <div class="traveler-grid">
         <button class="traveler-btn" onclick="setTraveler('Arthur')">👨🏻 Arthur</button>
-        <button class="traveler-btn" onclick="setTraveler('Carol')">👩🏻 Carol</button>
-        <button class="traveler-btn" onclick="setTraveler('Nelson')">👴🏻 Nelson</button>
-        <button class="traveler-btn" onclick="setTraveler('Alzira')">👵🏻 Alzira</button>
+        <button class="traveler-btn" onclick="setTraveler('Carolina')">👩🏻 Carolina</button>
+        <button class="traveler-btn" onclick="setTraveler('Sogro')">👴🏻 Sogro</button>
+        <button class="traveler-btn" onclick="setTraveler('Sogra')">👵🏻 Sogra</button>
       </div>
     </div>
   </div>
@@ -602,7 +584,7 @@
     // CONFIGURAÇÃO DO FIREBASE E CARTO API
     // Cole abaixo a URL do seu Firebase Realtime Database (ex: https://seu-projeto.firebaseio.com)
     // =========================================================================
-    const FIREBASE_DB_URL = "https://londres-paris-2027-default-rtdb.firebaseio.com"; 
+    const FIREBASE_DB_URL = "https://londres-paris-2027-default-rtdb.firebaseio.com/"; 
     const CARTO_TILE_URL = "https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png?key=cb1_5wy1_1_47da2e0653e9fbc7102c6ef7";
 
     const TRIP_DATA = [
@@ -865,9 +847,10 @@
       }
     ];
 
-    // Estado Local & Sincronização
+    // Estado Local & Sincronização Otimizada (ETag + Sem Polling)
     let checkedState = JSON.parse(localStorage.getItem("uk_trip_checks") || "{}");
     let currentTraveler = localStorage.getItem("uk_trip_user") || "";
+    let lastChecksEtag = localStorage.getItem("uk_etag_checks") || "";
     let activeFilter = "all";
     let map, markersLayer;
 
@@ -882,6 +865,13 @@
       renderItinerary();
       updateProgress();
       initSync();
+
+      // Suporte aos atalhos #mapa e #guia vindos de reservas.html
+      if (location.hash === "#mapa") {
+        switchTab("mapa", document.querySelectorAll(".nav-btn")[2]);
+      } else if (location.hash === "#guia") {
+        switchTab("guia", document.querySelectorAll(".nav-btn")[3]);
+      }
     }
 
     function openUserModal() {
@@ -895,23 +885,41 @@
       document.getElementById("user-modal").classList.remove("open");
     }
 
-    // Sincronização via Firebase REST API
-    async function fetchRemoteState() {
+    async function fetchWithEtag(url, savedEtag) {
+      const headers = { "X-Firebase-ETag": "true" };
+      if (savedEtag) headers["If-None-Match"] = savedEtag;
+
+      const res = await fetch(url, { headers });
+      if (res.status === 304) return { changed: false };
+      if (!res.ok) throw new Error("Erro HTTP");
+
+      return {
+        changed: true,
+        etag: res.headers.get("ETag") || "",
+        data: await res.json()
+      };
+    }
+
+    async function fetchRemoteState(force = false) {
       if (!FIREBASE_DB_URL) {
         setSyncStatus(false, "Modo Local (cole URL Firebase)");
         return;
       }
+      setSyncStatus(true, "Verificando...");
+      const base = FIREBASE_DB_URL.replace(/\/$/, "");
       try {
-        const res = await fetch(`${FIREBASE_DB_URL.replace(/\/$/, "")}/checks.json`);
-        if (!res.ok) throw new Error("Erro HTTP");
-        const data = await res.json();
-        if (data && typeof data === "object") {
-          checkedState = data;
+        const checksRes = await fetchWithEtag(`${base}/checks.json`, force ? "" : lastChecksEtag);
+
+        if (checksRes.changed) {
+          lastChecksEtag = checksRes.etag;
+          localStorage.setItem("uk_etag_checks", lastChecksEtag);
+          checkedState = (checksRes.data && typeof checksRes.data === "object") ? checksRes.data : {};
           localStorage.setItem("uk_trip_checks", JSON.stringify(checkedState));
           renderItinerary();
           updateProgress();
+          refreshMapMarkers();
         }
-        setSyncStatus(true, "Sincronizado em tempo real");
+        setSyncStatus(true, "Sincronizado (toque p/ atualizar)");
       } catch (e) {
         setSyncStatus(false, "Offline (salvo no aparelho)");
       }
@@ -919,6 +927,8 @@
 
     async function pushItemState(itemId, value) {
       localStorage.setItem("uk_trip_checks", JSON.stringify(checkedState));
+      lastChecksEtag = "";
+      localStorage.removeItem("uk_etag_checks");
       if (!FIREBASE_DB_URL) return;
       try {
         const url = `${FIREBASE_DB_URL.replace(/\/$/, "")}/checks/${itemId}.json`;
@@ -942,9 +952,9 @@
 
     function initSync() {
       fetchRemoteState();
-      if (FIREBASE_DB_URL) {
-        setInterval(fetchRemoteState, 5000);
-      }
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible") fetchRemoteState();
+      });
     }
 
     function toggleCheck(itemId) {
@@ -1020,12 +1030,10 @@
           const isDone = Boolean(checkInfo);
           html += `
             <div class="stop-item ${isDone ? 'is-done' : ''}">
-              <div class="stop-top">
-                <div>
-                  <span class="time-tag">⏰ ${item.time}</span>
-                  ${item.isKiko ? '<span class="kiko-tag">✨ Gravação a Laser</span>' : ''}
-                  <h3 class="stop-title">${item.title}</h3>
-                </div>
+              <div>
+                <span class="time-tag">⏰ ${item.time}</span>
+                ${item.isKiko ? '<span class="kiko-tag">✨ Gravação a Laser</span>' : ''}
+                <h3 class="stop-title">${item.title}</h3>
               </div>
               <p class="stop-desc">${item.desc}</p>
               <div class="stop-actions">
@@ -1033,7 +1041,7 @@
                   <button class="btn-check ${isDone ? 'checked' : ''}" onclick="toggleCheck('${item.id}')">
                     ${isDone ? '✅ Feito' : '⬜ Marcar Feito'}
                   </button>
-                  <button class="btn-map" onclick="focusOnMap(${item.lat}, ${item.lng}, '${item.title.replace(/'/g, "\\'")}')">
+                  <button class="btn-map" onclick="focusOnMap(${item.lat}, ${item.lng})">
                     📍 Mapa
                   </button>
                 </div>
@@ -1118,8 +1126,8 @@
       }
     }
 
-    function focusOnMap(lat, lng, title) {
-      const mapNavBtn = document.querySelectorAll(".nav-btn")[1];
+    function focusOnMap(lat, lng) {
+      const mapNavBtn = document.querySelectorAll(".nav-btn")[2];
       switchTab("mapa", mapNavBtn);
       setTimeout(() => {
         map.flyTo([lat, lng], 16);
@@ -1127,7 +1135,7 @@
     }
 
     if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("./sw.js?v=4").catch(() => {});
+      navigator.serviceWorker.register("./sw.js?v=8").catch(() => {});
     }
 
     initApp();
