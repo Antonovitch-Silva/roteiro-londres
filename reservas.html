@@ -103,7 +103,12 @@
       color: #E2E8F0;
     }
 
-    .sync-status { display: flex; align-items: center; gap: 6px; }
+    .sync-status {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
     .dot {
       width: 8px;
       height: 8px;
@@ -322,7 +327,7 @@
       font-weight: 600;
       color: var(--text-muted);
       cursor: pointer;
-      padding: 4px 6px;
+      padding: 4px 10px;
       border-radius: 10px;
       flex: 1;
       text-decoration: none;
@@ -442,7 +447,7 @@
       </button>
     </div>
     <div class="sync-bar">
-      <div class="sync-status">
+      <div class="sync-status" onclick="fetchRemoteData(true)" title="Toque para atualizar">
         <div class="dot" id="sync-dot"></div>
         <span id="sync-text">Sincronizando...</span>
       </div>
@@ -496,10 +501,6 @@
       <span class="ico">🎟️</span>
       <span>Reservas</span>
     </a>
-    <a href="./lista-desejos.html" class="nav-btn">
-      <span class="ico">🛍️</span>
-      <span>Desejos</span>
-    </a>
     <a href="./index.html#mapa" class="nav-btn">
       <span class="ico">🗺️</span>
       <span>Mapa</span>
@@ -517,9 +518,9 @@
       <p style="font-size: 13px; color: #4B5563; margin: 0;">Seu nome aparecerá nos documentos enviados.</p>
       <div class="traveler-grid">
         <button class="traveler-btn" onclick="setTraveler('Arthur')">👨🏻 Arthur</button>
-        <button class="traveler-btn" onclick="setTraveler('Carol')">👩🏻 Carol</button>
-        <button class="traveler-btn" onclick="setTraveler('Nelson')">👴🏻 Nelson</button>
-        <button class="traveler-btn" onclick="setTraveler('Alzira')">👵🏻 Alzira</button>
+        <button class="traveler-btn" onclick="setTraveler('Carolina')">👩🏻 Carolina</button>
+        <button class="traveler-btn" onclick="setTraveler('Sogro')">👴🏻 Sogro</button>
+        <button class="traveler-btn" onclick="setTraveler('Sogra')">👵🏻 Sogra</button>
       </div>
     </div>
   </div>
@@ -590,7 +591,7 @@
       </div>
       <div class="modal-footer">
         <button class="btn-cancel" onclick="closeModal('booking-modal')">Cancelar</button>
-        <button class="btn-save" onclick="saveBooking()">Salvar Reserva</button>
+        <button class="btn-save" id="btn-save-bk" onclick="saveBooking()">Salvar Reserva</button>
       </div>
     </div>
   </div>
@@ -611,13 +612,17 @@
     // =========================================================================
     // COLE AQUI A MESMA URL DO FIREBASE DO SEU index.html
     // =========================================================================
-    const FIREBASE_DB_URL = "https://londres-paris-2027-default-rtdb.firebaseio.com/";
+    const FIREBASE_DB_URL = "";
 
     let bookingsState = JSON.parse(localStorage.getItem("uk_trip_bookings") || "{}");
+    let filesCache = JSON.parse(localStorage.getItem("uk_trip_files_cache") || "{}");
     let airbnbState = JSON.parse(localStorage.getItem("uk_trip_airbnb") || '{"address":"110 Vauxhall Bridge Rd","door":"Toque em Editar","wifiName":"—","wifiPass":"—","notes":""}');
     let currentTraveler = localStorage.getItem("uk_trip_user") || "";
     let activeBookingFilter = "all";
     let pendingFilePayload = null;
+
+    let etagBookings = localStorage.getItem("uk_etag_bookings") || "";
+    let etagAirbnb = localStorage.getItem("uk_etag_airbnb") || "";
 
     function initPage() {
       if (!currentTraveler) {
@@ -629,9 +634,10 @@
       renderBookingFilters();
       renderBookings();
       fetchRemoteData();
-      if (FIREBASE_DB_URL) {
-        setInterval(fetchRemoteData, 6000);
-      }
+
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible") fetchRemoteData();
+      });
     }
 
     function openUserModal() { document.getElementById("user-modal").classList.add("open"); }
@@ -649,32 +655,53 @@
       document.getElementById("sync-text").textContent = text;
     }
 
-    async function fetchRemoteData() {
+    async function fetchWithEtag(url, savedEtag) {
+      const headers = { "X-Firebase-ETag": "true" };
+      if (savedEtag) headers["If-None-Match"] = savedEtag;
+
+      const res = await fetch(url, { headers });
+      if (res.status === 304) return { changed: false };
+      if (!res.ok) throw new Error("Erro HTTP");
+
+      return {
+        changed: true,
+        etag: res.headers.get("ETag") || "",
+        data: await res.json()
+      };
+    }
+
+    async function fetchRemoteData(force = false) {
       if (!FIREBASE_DB_URL) {
         setSyncStatus(false, "Modo Local (cole URL Firebase)");
         return;
       }
+      setSyncStatus(true, "Verificando...");
       const base = FIREBASE_DB_URL.replace(/\/$/, "");
       try {
         const [resBookings, resAirbnb] = await Promise.all([
-          fetch(`${base}/bookings.json`),
-          fetch(`${base}/airbnb.json`)
+          fetchWithEtag(`${base}/bookings.json`, force ? "" : etagBookings),
+          fetchWithEtag(`${base}/airbnb.json`, force ? "" : etagAirbnb)
         ]);
-        if (!resBookings.ok) throw new Error("Erro HTTP");
 
-        const bData = await resBookings.json();
-        bookingsState = (bData && typeof bData === "object") ? bData : {};
-        localStorage.setItem("uk_trip_bookings", JSON.stringify(bookingsState));
-
-        const aData = await resAirbnb.json();
-        if (aData && typeof aData === "object") {
-          airbnbState = aData;
-          localStorage.setItem("uk_trip_airbnb", JSON.stringify(airbnbState));
+        if (resBookings.changed) {
+          etagBookings = resBookings.etag;
+          localStorage.setItem("uk_etag_bookings", etagBookings);
+          bookingsState = (resBookings.data && typeof resBookings.data === "object") ? resBookings.data : {};
+          localStorage.setItem("uk_trip_bookings", JSON.stringify(bookingsState));
+          renderBookings();
         }
 
-        renderAirbnbBox();
-        renderBookings();
-        setSyncStatus(true, "Sincronizado em tempo real");
+        if (resAirbnb.changed) {
+          etagAirbnb = resAirbnb.etag;
+          localStorage.setItem("uk_etag_airbnb", etagAirbnb);
+          if (resAirbnb.data && typeof resAirbnb.data === "object") {
+            airbnbState = resAirbnb.data;
+            localStorage.setItem("uk_trip_airbnb", JSON.stringify(airbnbState));
+            renderAirbnbBox();
+          }
+        }
+
+        setSyncStatus(true, "Sincronizado (toque p/ atualizar)");
       } catch (e) {
         setSyncStatus(false, "Offline (salvo no aparelho)");
       }
@@ -683,16 +710,13 @@
     async function pushFirebaseNode(path, method, value) {
       if (!FIREBASE_DB_URL) return;
       const base = FIREBASE_DB_URL.replace(/\/$/, "");
-      try {
-        await fetch(`${base}/${path}.json`, {
-          method,
-          headers: { "Content-Type": "application/json" },
-          body: value !== null ? JSON.stringify(value) : null
-        });
-        setSyncStatus(true, "Atualizado para os 4!");
-      } catch (e) {
-        setSyncStatus(false, "Sem rede • sincroniza depois");
-      }
+      const res = await fetch(`${base}/${path}.json`, {
+        method,
+        headers: { "Content-Type": "application/json" },
+        body: value !== null ? JSON.stringify(value) : null
+      });
+      if (!res.ok) throw new Error("Falha ao salvar no Firebase");
+      setSyncStatus(true, "Salvo na nuvem!");
     }
 
     function renderAirbnbBox() {
@@ -712,7 +736,7 @@
       document.getElementById("airbnb-modal").classList.add("open");
     }
 
-    function saveAirbnbInfo() {
+    async function saveAirbnbInfo() {
       airbnbState = {
         address: document.getElementById("in-ab-address").value.trim() || "110 Vauxhall Bridge Rd",
         door: document.getElementById("in-ab-door").value.trim() || "—",
@@ -721,9 +745,11 @@
         notes: document.getElementById("in-ab-notes").value.trim()
       };
       localStorage.setItem("uk_trip_airbnb", JSON.stringify(airbnbState));
-      pushFirebaseNode("airbnb", "PUT", airbnbState);
+      etagAirbnb = "";
+      localStorage.removeItem("uk_etag_airbnb");
       renderAirbnbBox();
       closeModal("airbnb-modal");
+      try { await pushFirebaseNode("airbnb", "PUT", airbnbState); } catch (e) {}
     }
 
     function openBookingModal() {
@@ -750,7 +776,7 @@
           const img = new Image();
           img.onload = function() {
             const canvas = document.createElement("canvas");
-            const MAX_WIDTH = 1200;
+            const MAX_WIDTH = 1000;
             let width = img.width;
             let height = img.height;
             if (width > MAX_WIDTH) {
@@ -763,7 +789,7 @@
             pendingFilePayload = {
               name: file.name,
               type: "image/jpeg",
-              dataUrl: canvas.toDataURL("image/jpeg", 0.78)
+              dataUrl: canvas.toDataURL("image/jpeg", 0.72)
             };
             labelEl.textContent = `✅ Imagem pronta: ${file.name}`;
           };
@@ -771,8 +797,8 @@
         };
         reader.readAsDataURL(file);
       } else if (file.type === "application/pdf") {
-        if (file.size > 1.8 * 1024 * 1024) {
-          alert("O PDF tem mais de 1,8 MB. Tire um print da tela com o QR Code/localizador ou salve no Google Drive e cole o link nas Observações.");
+        if (file.size > 1.5 * 1024 * 1024) {
+          alert("O PDF tem mais de 1,5 MB. Tire um print da tela com o QR Code/localizador ou salve no Google Drive e cole o link nas Observações.");
           event.target.value = "";
           labelEl.textContent = "📎 Toque aqui para escolher imagem ou PDF";
           return;
@@ -790,38 +816,71 @@
       }
     }
 
-    function saveBooking() {
+    async function saveBooking() {
       const title = document.getElementById("bk-title").value.trim();
       if (!title) {
         alert("Digite pelo menos o título da reserva.");
         return;
       }
 
+      const btn = document.getElementById("btn-save-bk");
+      btn.disabled = true;
+      btn.textContent = "Enviando...";
+
       const id = "bk_" + Date.now();
-      const bookingObj = {
+      const hasFile = Boolean(pendingFilePayload);
+
+      const metaObj = {
         id,
         category: document.getElementById("bk-category").value,
         title,
         code: document.getElementById("bk-code").value.trim(),
         notes: document.getElementById("bk-notes").value.trim(),
         addedBy: currentTraveler || "Viajante",
-        file: pendingFilePayload
+        hasFile,
+        fileType: hasFile ? pendingFilePayload.type : null
       };
 
-      bookingsState[id] = bookingObj;
-      localStorage.setItem("uk_trip_bookings", JSON.stringify(bookingsState));
-      pushFirebaseNode(`bookings/${id}`, "PUT", bookingObj);
+      try {
+        if (hasFile) {
+          await pushFirebaseNode(`booking_files/${id}`, "PUT", pendingFilePayload);
+          try {
+            filesCache[id] = pendingFilePayload;
+            localStorage.setItem("uk_trip_files_cache", JSON.stringify(filesCache));
+          } catch (storageErr) {}
+        }
 
-      renderBookings();
-      closeModal("booking-modal");
+        bookingsState[id] = metaObj;
+        localStorage.setItem("uk_trip_bookings", JSON.stringify(bookingsState));
+        etagBookings = "";
+        localStorage.removeItem("uk_etag_bookings");
+        await pushFirebaseNode(`bookings/${id}`, "PUT", metaObj);
+
+        renderBookings();
+        closeModal("booking-modal");
+      } catch (e) {
+        alert("Erro ao enviar para o Firebase. Verifique sua conexão e tente novamente.");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Salvar Reserva";
+      }
     }
 
-    function deleteBooking(id) {
+    async function deleteBooking(id) {
       if (!confirm("Remover esta reserva da lista dos 4?")) return;
       delete bookingsState[id];
+      delete filesCache[id];
       localStorage.setItem("uk_trip_bookings", JSON.stringify(bookingsState));
-      pushFirebaseNode(`bookings/${id}`, "DELETE", null);
+      localStorage.setItem("uk_trip_files_cache", JSON.stringify(filesCache));
+      etagBookings = "";
+      localStorage.removeItem("uk_etag_bookings");
       renderBookings();
+      try {
+        await Promise.all([
+          pushFirebaseNode(`bookings/${id}`, "DELETE", null),
+          pushFirebaseNode(`booking_files/${id}`, "DELETE", null)
+        ]);
+      } catch (e) {}
     }
 
     function renderBookingFilters() {
@@ -860,6 +919,9 @@
 
       container.innerHTML = filtered.map(b => {
         const isUrl = b.notes && (b.notes.startsWith("http://") || b.notes.startsWith("https://"));
+        const hasAttachment = b.hasFile || Boolean(b.file);
+        const fType = b.fileType || (b.file && b.file.type);
+
         return `
           <div class="booking-card">
             <div class="booking-top">
@@ -872,7 +934,7 @@
             </div>
             ${b.notes && !isUrl ? `<p class="stop-desc">${b.notes}</p>` : ''}
             <div class="booking-actions">
-              ${b.file ? `<button class="btn-view-file" onclick="openFileViewer('${b.id}')">📄 Abrir ${b.file.type === 'application/pdf' ? 'PDF' : 'Voucher/QR'}</button>` : ''}
+              ${hasAttachment ? `<button class="btn-view-file" id="btn-open-${b.id}" onclick="openFileViewer('${b.id}')">📄 Abrir ${fType === 'application/pdf' ? 'PDF' : 'Voucher/QR'}</button>` : ''}
               ${isUrl ? `<a class="btn-view-file" href="${b.notes}" target="_blank" rel="noopener">🔗 Abrir Link</a>` : ''}
               <button class="btn-del" onclick="deleteBooking('${b.id}')">🗑️ Excluir</button>
             </div>
@@ -881,25 +943,54 @@
       }).join("");
     }
 
-    function openFileViewer(id) {
+    async function openFileViewer(id) {
       const b = bookingsState[id];
-      if (!b || !b.file) return;
+      if (!b) return;
+
+      let fileObj = filesCache[id] || b.file;
+
+      if (!fileObj && FIREBASE_DB_URL) {
+        const btn = document.getElementById(`btn-open-${id}`);
+        const origText = btn ? btn.textContent : "";
+        if (btn) btn.textContent = "⏳ Baixando...";
+
+        try {
+          const base = FIREBASE_DB_URL.replace(/\/$/, "");
+          const res = await fetch(`${base}/booking_files/${id}.json`);
+          if (!res.ok) throw new Error("Erro ao baixar arquivo");
+          fileObj = await res.json();
+          if (fileObj) {
+            try {
+              filesCache[id] = fileObj;
+              localStorage.setItem("uk_trip_files_cache", JSON.stringify(filesCache));
+            } catch (storageErr) {}
+          }
+        } catch (e) {
+          alert("Não foi possível baixar o arquivo agora. Verifique sua internet.");
+          if (btn) btn.textContent = origText;
+          return;
+        }
+        if (btn) btn.textContent = origText;
+      }
+
+      if (!fileObj) return;
+
       document.getElementById("viewer-title").textContent = b.title;
       const content = document.getElementById("viewer-content");
       const dlBtn = document.getElementById("viewer-download");
-      dlBtn.href = b.file.dataUrl;
-      dlBtn.download = b.file.name || "reserva";
+      dlBtn.href = fileObj.dataUrl;
+      dlBtn.download = fileObj.name || "reserva";
 
-      if (b.file.type === "application/pdf") {
-        content.innerHTML = `<iframe src="${b.file.dataUrl}"></iframe>`;
+      if (fileObj.type === "application/pdf") {
+        content.innerHTML = `<iframe src="${fileObj.dataUrl}"></iframe>`;
       } else {
-        content.innerHTML = `<img src="${b.file.dataUrl}" alt="${b.title}" />`;
+        content.innerHTML = `<img src="${fileObj.dataUrl}" alt="${b.title}" />`;
       }
       document.getElementById("viewer-modal").classList.add("open");
     }
 
     if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("./sw.js?v=6").catch(() => {});
+      navigator.serviceWorker.register("./sw.js?v=8").catch(() => {});
     }
 
     initPage();
